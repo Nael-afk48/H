@@ -24,7 +24,7 @@
     },
     "UserProfile": {
       "title": "UserProfile",
-      "description": "Public sanctuary profile with alias, 1-line bio, avatar, and privacy controls.",
+      "description": "Public sanctuary profile with alias, bio, avatar, account mode, business/creator showcase details, and privacy controls.",
       "type": "object",
       "properties": {
         "uid": { "type": "string" },
@@ -33,11 +33,36 @@
         "bio": { "type": "string", "description": "Single-line bio up to 120 chars." },
         "avatarBase64": { "type": "string", "description": "Optional compressed avatar JPEG." },
         "profileHidden": { "type": "boolean", "description": "Hides profile and posts from public discovery." },
+        "privateAccount": { "type": "boolean", "description": "Requires follow request approval before viewing posts." },
+        "autoArchivePolicy": { "type": "string", "enum": ["OFF", "DAYS_7", "DAYS_30", "DAYS_90"], "description": "Automatic archiving cadence for older posts." },
         "tagPermission": { "type": "string", "enum": ["EVERYONE", "CIRCLES", "NOBODY"] },
+        "accountType": { "type": "string", "enum": ["PERSONAL", "CREATOR", "BUSINESS", "ORGANIZATION"] },
+        "categoryLabel": { "type": "string" },
+        "contactEmail": { "type": "string" },
+        "websiteUrl": { "type": "string" },
+        "locationCity": { "type": "string" },
+        "portfolioBio": { "type": "string" },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["uid", "alias", "displayName", "bio", "profileHidden", "tagPermission", "createdAt", "updatedAt"]
+    },
+    "CatalogItem": {
+      "title": "CatalogItem",
+      "description": "Showcase product or service item listed on a Creator, Business, or Organization profile.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "priceLabel": { "type": "string" },
+        "category": { "type": "string" },
+        "inStock": { "type": "boolean" },
+        "imageBase64": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "title", "description", "priceLabel", "category", "inStock", "createdAt", "updatedAt"]
     },
     "BlockedUser": {
       "title": "BlockedUser",
@@ -50,6 +75,198 @@
       },
       "required": ["blockedUid", "blockedAlias", "createdAt"]
     },
+    "MutedKeyword": {
+      "title": "MutedKeyword",
+      "description": "Keyword or phrase muted by the user across feeds, comments, and alerts.",
+      "type": "object",
+      "properties": {
+        "keyword": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["keyword", "createdAt"]
+    },
+    "CloseFriend": {
+      "title": "CloseFriend",
+      "description": "Trusted inner-circle connection selected by the user.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "alias": { "type": "string" },
+        "displayName": { "type": "string" },
+        "avatarBase64": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "alias", "displayName", "createdAt"]
+    },
+    "PostDraft": {
+      "title": "PostDraft",
+      "description": "Unpublished draft saved privately by the author.",
+      "type": "object",
+      "properties": {
+        "authorId": { "type": "string" },
+        "circle": { "type": "string", "enum": ["DAILY_CALM", "PHOTOGRAPHY", "BOOKS_MUSIC", "MAKERS", "OUTDOORS"] },
+        "caption": { "type": "string" },
+        "imageBase64": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["authorId", "circle", "caption", "updatedAt"]
+    },
+    "StoryItem": {
+      "title": "StoryItem",
+      "description": "24-hour ephemeral story or short calm note.",
+      "type": "object",
+      "properties": {
+        "authorId": { "type": "string" },
+        "authorAlias": { "type": "string" },
+        "authorAvatarBase64": { "type": "string" },
+        "authorHidden": { "type": "boolean" },
+        "noteText": { "type": "string" },
+        "imageBase64": { "type": "string" },
+        "audience": { "type": "string", "enum": ["PUBLIC", "CLOSE_FRIENDS"] },
+        "allowedViewerIds": { "type": "array", "items": { "type": "string" } },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "expiresAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["authorId", "authorAlias", "authorHidden", "noteText", "audience", "createdAt", "expiresAt"]
+    },
+    "Community": {
+      "title": "Community",
+      "description": "Interest-based community group or creator broadcast channel.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "description": { "type": "string" },
+        "type": { "type": "string", "enum": ["GROUP", "BROADCAST_CHANNEL"] },
+        "circle": { "type": "string", "enum": ["DAILY_CALM", "PHOTOGRAPHY", "BOOKS_MUSIC", "MAKERS", "OUTDOORS"] },
+        "ownerId": { "type": "string" },
+        "ownerAlias": { "type": "string" },
+        "memberIds": { "type": "array", "items": { "type": "string" } },
+        "memberCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "description", "type", "circle", "ownerId", "ownerAlias", "memberIds", "memberCount", "createdAt", "updatedAt"]
+    },
+    "CommunityUpdate": {
+      "title": "CommunityUpdate",
+      "description": "Message, Q&A prompt, or announcement inside a community group or broadcast channel.",
+      "type": "object",
+      "properties": {
+        "communityId": { "type": "string" },
+        "authorId": { "type": "string" },
+        "authorAlias": { "type": "string" },
+        "title": { "type": "string" },
+        "body": { "type": "string" },
+        "isQuestion": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["communityId", "authorId", "authorAlias", "body", "createdAt"]
+    },
+    "Conversation": {
+      "title": "Conversation",
+      "description": "Direct or group message conversation with optional disappearing message timer.",
+      "type": "object",
+      "properties": {
+        "participantIds": { "type": "array", "items": { "type": "string" } },
+        "participantAliases": { "type": "object" },
+        "participantAvatars": { "type": "object" },
+        "isGroup": { "type": "boolean" },
+        "groupName": { "type": "string" },
+        "disappearingHours": { "type": "integer" },
+        "lastMessageText": { "type": "string" },
+        "lastMessageSenderId": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["participantIds", "participantAliases", "lastMessageText", "lastMessageSenderId", "updatedAt"]
+    },
+    "DirectMessage": {
+      "title": "DirectMessage",
+      "description": "Individual text or voice message with emoji reactions and optional expiration.",
+      "type": "object",
+      "properties": {
+        "conversationId": { "type": "string" },
+        "participantIds": { "type": "array", "items": { "type": "string" } },
+        "senderId": { "type": "string" },
+        "senderAlias": { "type": "string" },
+        "body": { "type": "string" },
+        "audioBase64": { "type": "string" },
+        "audioDurationSec": { "type": "integer" },
+        "replyToCaption": { "type": "string" },
+        "reactions": { "type": "object" },
+        "expiresAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["conversationId", "participantIds", "senderId", "senderAlias", "body", "createdAt"]
+    },
+    "FollowConnection": {
+      "title": "FollowConnection",
+      "description": "Follower or following relationship entry under a user's social graph.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "alias": { "type": "string" },
+        "displayName": { "type": "string" },
+        "avatarBase64": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "alias", "displayName", "createdAt"]
+    },
+    "FollowRequest": {
+      "title": "FollowRequest",
+      "description": "Pending follow request for a private haven account.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "alias": { "type": "string" },
+        "displayName": { "type": "string" },
+        "avatarBase64": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "alias", "displayName", "createdAt"]
+    },
+    "ActivityLogEntry": {
+      "title": "ActivityLogEntry",
+      "description": "Owner-only chronological audit entry of user actions in haven.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "actionType": {
+          "type": "string",
+          "enum": [
+            "POST_CREATED",
+            "POST_SCHEDULED",
+            "POST_LIKED",
+            "POST_SAVED",
+            "POST_ARCHIVED",
+            "POST_PINNED",
+            "POST_REPOSTED",
+            "POLL_VOTED",
+            "COLLECTION_CREATED",
+            "COMMUNITY_JOINED",
+            "AI_STUDIO_USED",
+            "DATA_EXPORTED",
+            "CATALOG_UPDATED",
+            "VOICE_NOTE_SENT",
+            "COMMENT_ADDED",
+            "MENTION_SENT",
+            "FOLLOWED_USER",
+            "FOLLOW_REQUEST_SENT",
+            "FOLLOW_REQUEST_ACCEPTED",
+            "USER_BLOCKED",
+            "USER_REPORTED",
+            "PRIVACY_UPDATED",
+            "KEYWORD_MUTED",
+            "STORY_SHARED",
+            "MESSAGE_SENT"
+          ]
+        },
+        "summary": { "type": "string" },
+        "targetId": { "type": "string" },
+        "targetAlias": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "actionType", "summary", "targetId", "targetAlias", "createdAt"]
+    },
     "LikedPost": {
       "title": "LikedPost",
       "description": "Index of posts reacted to by the user for fast feed state sync.",
@@ -60,15 +277,58 @@
       },
       "required": ["postId", "createdAt"]
     },
+    "SavedCollection": {
+      "title": "SavedCollection",
+      "description": "Private folder created by the user to organize bookmarked posts.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "createdAt"]
+    },
+    "SavedPost": {
+      "title": "SavedPost",
+      "description": "Bookmarked post index under a user's private subcollection.",
+      "type": "object",
+      "properties": {
+        "postId": { "type": "string" },
+        "authorId": { "type": "string" },
+        "authorAlias": { "type": "string" },
+        "circle": { "type": "string", "enum": ["DAILY_CALM", "PHOTOGRAPHY", "BOOKS_MUSIC", "MAKERS", "OUTDOORS"] },
+        "captionPreview": { "type": "string" },
+        "collectionId": { "type": "string" },
+        "collectionName": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["postId", "authorId", "authorAlias", "circle", "captionPreview", "createdAt"]
+    },
+    "ScheduledPost": {
+      "title": "ScheduledPost",
+      "description": "Queued post scheduled for future publication.",
+      "type": "object",
+      "properties": {
+        "authorId": { "type": "string" },
+        "authorAlias": { "type": "string" },
+        "authorAvatarBase64": { "type": "string" },
+        "authorHidden": { "type": "boolean" },
+        "circle": { "type": "string", "enum": ["DAILY_CALM", "PHOTOGRAPHY", "BOOKS_MUSIC", "MAKERS", "OUTDOORS"] },
+        "caption": { "type": "string" },
+        "imageBase64": { "type": "string" },
+        "scheduledFor": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["authorId", "authorAlias", "authorHidden", "circle", "caption", "scheduledFor", "createdAt"]
+    },
     "UserAlert": {
       "title": "UserAlert",
-      "description": "Activity alert when someone reacts to or comments on a post.",
+      "description": "Activity alert for reactions, comments, mentions, reposts, collaborations, and follow events.",
       "type": "object",
       "properties": {
         "recipientUid": { "type": "string" },
         "actorUid": { "type": "string" },
         "actorAlias": { "type": "string" },
-        "type": { "type": "string", "enum": ["REACTION", "COMMENT"] },
+        "type": { "type": "string", "enum": ["REACTION", "COMMENT", "MENTION", "FOLLOW", "FOLLOW_REQUEST", "FOLLOW_ACCEPTED", "REPOST", "COLLAB", "COMMUNITY"] },
         "postId": { "type": "string" },
         "postPreview": { "type": "string" },
         "commentPreview": { "type": "string" },
@@ -79,7 +339,7 @@
     },
     "Post": {
       "title": "Post",
-      "description": "A chronological moment posted to a haven circle.",
+      "description": "A chronological moment posted to a haven circle, supporting carousels, polls, reposts, collaborations, location tags, and product tags.",
       "type": "object",
       "properties": {
         "authorId": { "type": "string" },
@@ -89,12 +349,41 @@
         "circle": { "type": "string", "enum": ["DAILY_CALM", "PHOTOGRAPHY", "BOOKS_MUSIC", "MAKERS", "OUTDOORS"] },
         "caption": { "type": "string" },
         "imageBase64": { "type": "string" },
+        "imagesBase64": { "type": "array", "items": { "type": "string" } },
+        "locationLabel": { "type": "string" },
+        "pollQuestion": { "type": "string" },
+        "pollOptions": { "type": "array", "items": { "type": "string" } },
+        "pollVotes": { "type": "object" },
+        "repostedPostId": { "type": "string" },
+        "repostedAuthorAlias": { "type": "string" },
+        "repostedCaption": { "type": "string" },
+        "collaboratorUid": { "type": "string" },
+        "collaboratorAlias": { "type": "string" },
+        "sponsoredLabel": { "type": "string" },
+        "commentsDisabled": { "type": "boolean" },
+        "communityId": { "type": "string" },
+        "communityName": { "type": "string" },
+        "productTagTitle": { "type": "string" },
+        "productTagPrice": { "type": "string" },
+        "archived": { "type": "boolean" },
+        "pinned": { "type": "boolean" },
         "reactionCount": { "type": "integer" },
         "commentCount": { "type": "integer" },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["authorId", "authorAlias", "authorHidden", "circle", "caption", "reactionCount", "commentCount", "createdAt", "updatedAt"]
+    },
+    "PollVote": {
+      "title": "PollVote",
+      "description": "User vote record on an interactive post poll.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "optionIndex": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "optionIndex", "createdAt"]
     },
     "PostReaction": {
       "title": "PostReaction",
@@ -150,17 +439,65 @@
       "schema": { "$ref": "#/entities/BlockedUser" },
       "description": "Users blocked by userId."
     },
+    "/users/{userId}/mutedKeywords/{keywordId}": {
+      "schema": { "$ref": "#/entities/MutedKeyword" },
+      "description": "Keywords muted by userId."
+    },
+    "/users/{userId}/closeFriends/{friendUid}": {
+      "schema": { "$ref": "#/entities/CloseFriend" },
+      "description": "Close friends inner circle for userId."
+    },
+    "/users/{userId}/drafts/{draftId}": {
+      "schema": { "$ref": "#/entities/PostDraft" },
+      "description": "Saved post drafts owned by userId."
+    },
+    "/users/{userId}/followers/{followerUid}": {
+      "schema": { "$ref": "#/entities/FollowConnection" },
+      "description": "Accounts following userId."
+    },
+    "/users/{userId}/following/{targetUid}": {
+      "schema": { "$ref": "#/entities/FollowConnection" },
+      "description": "Accounts followed by userId."
+    },
+    "/users/{userId}/followRequests/{requesterUid}": {
+      "schema": { "$ref": "#/entities/FollowRequest" },
+      "description": "Incoming follow requests awaiting approval by private userId."
+    },
+    "/users/{userId}/outgoingFollowRequests/{targetUid}": {
+      "schema": { "$ref": "#/entities/FollowRequest" },
+      "description": "Outgoing follow requests sent by userId."
+    },
+    "/users/{userId}/activityLog/{activityId}": {
+      "schema": { "$ref": "#/entities/ActivityLogEntry" },
+      "description": "Owner-only activity log entries for userId."
+    },
     "/users/{userId}/likedPosts/{postId}": {
       "schema": { "$ref": "#/entities/LikedPost" },
       "description": "Post IDs reacted to by userId."
     },
+    "/users/{userId}/savedCollections/{collectionId}": {
+      "schema": { "$ref": "#/entities/SavedCollection" },
+      "description": "Private bookmark folders owned by userId."
+    },
+    "/users/{userId}/savedPosts/{postId}": {
+      "schema": { "$ref": "#/entities/SavedPost" },
+      "description": "Bookmarked posts saved by userId."
+    },
+    "/users/{userId}/scheduledPosts/{scheduledId}": {
+      "schema": { "$ref": "#/entities/ScheduledPost" },
+      "description": "Scheduled posts queued by userId."
+    },
     "/users/{userId}/alerts/{alertId}": {
       "schema": { "$ref": "#/entities/UserAlert" },
-      "description": "Reaction and comment alerts for userId."
+      "description": "Activity alerts for userId."
     },
     "/profiles/{userId}": {
       "schema": { "$ref": "#/entities/UserProfile" },
       "description": "Public sanctuary profile with privacy visibility controls."
+    },
+    "/profiles/{userId}/catalog/{itemId}": {
+      "schema": { "$ref": "#/entities/CatalogItem" },
+      "description": "Creator, business, or organization showcase catalog items."
     },
     "/posts/{postId}": {
       "schema": { "$ref": "#/entities/Post" },
@@ -170,9 +507,33 @@
       "schema": { "$ref": "#/entities/PostReaction" },
       "description": "Reactions on a post."
     },
+    "/posts/{postId}/pollVotes/{userId}": {
+      "schema": { "$ref": "#/entities/PollVote" },
+      "description": "Votes on interactive post polls."
+    },
     "/posts/{postId}/comments/{commentId}": {
       "schema": { "$ref": "#/entities/PostComment" },
       "description": "Flat replies in a post thread."
+    },
+    "/stories/{storyId}": {
+      "schema": { "$ref": "#/entities/StoryItem" },
+      "description": "24-hour ephemeral stories and short notes."
+    },
+    "/communities/{communityId}": {
+      "schema": { "$ref": "#/entities/Community" },
+      "description": "Interest groups and creator broadcast channels."
+    },
+    "/communities/{communityId}/updates/{updateId}": {
+      "schema": { "$ref": "#/entities/CommunityUpdate" },
+      "description": "Announcements, group notes, and Q&A updates inside a community."
+    },
+    "/conversations/{conversationId}": {
+      "schema": { "$ref": "#/entities/Conversation" },
+      "description": "Direct and group message threads."
+    },
+    "/conversations/{conversationId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/DirectMessage" },
+      "description": "Messages inside a direct or group chat thread."
     },
     "/reports/{reportId}": {
       "schema": { "$ref": "#/entities/ContentReport" },

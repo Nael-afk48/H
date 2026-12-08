@@ -19,14 +19,22 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
+import androidx.compose.material.icons.rounded.AlternateEmail
 import androidx.compose.material.icons.rounded.Block
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.Flag
+import androidx.compose.material.icons.rounded.GroupAdd
+import androidx.compose.material.icons.rounded.Groups
+import androidx.compose.material.icons.rounded.Handshake
+import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.PersonAdd
+import androidx.compose.material.icons.rounded.Repeat
 import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -51,8 +59,10 @@ import com.example.data.BlockedUser
 import com.example.data.PostReport
 import com.example.data.UiState
 import com.example.data.UserAlert
+import com.example.ui.components.AlertsSkeletonList
 import com.example.ui.components.EmptySanctuaryCard
 import com.example.ui.components.rememberRelativeTimeTicker
+import com.example.util.LocalHavenHaptics
 import com.example.util.formatRelativeTime
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -61,13 +71,20 @@ fun AlertsAndSafetyScreen(
     alertsState: UiState<List<UserAlert>>,
     blockedUsers: List<BlockedUser>,
     reportedPosts: List<PostReport> = emptyList(),
+    incomingRequestsCount: Int = 0,
     onAlertClick: (UserAlert) -> Unit,
+    onMarkAllRead: () -> Unit = {},
+    onOpenFollowRequests: () -> Unit = {},
+    onOpenActivityLog: () -> Unit = {},
     onOpenBlockedUsers: () -> Unit = {},
     onUnblockUser: (BlockedUser) -> Unit,
     onSignOut: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val nowMillis = rememberRelativeTimeTicker()
+    val haptics = LocalHavenHaptics.current
+    val hasUnreadAlerts = (alertsState as? UiState.Success)?.data?.any { !it.read } == true
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -98,25 +115,101 @@ fun AlertsAndSafetyScreen(
                     .widthIn(max = 600.dp)
                     .fillMaxSize()
             ) {
+                if (incomingRequestsCount > 0) {
+                    item(key = "pending_follow_requests_banner") {
+                        Surface(
+                            shape = MaterialTheme.shapes.large,
+                            color = MaterialTheme.colorScheme.secondaryContainer,
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(MaterialTheme.shapes.large)
+                                .clickable {
+                                    haptics.tap()
+                                    onOpenFollowRequests()
+                                }
+                                .testTag("alerts_follow_requests_banner")
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                modifier = Modifier.padding(14.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.GroupAdd,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                                    modifier = Modifier.size(22.dp)
+                                )
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = "$incomingRequestsCount pending follow ${if (incomingRequestsCount == 1) "request" else "requests"}",
+                                        style = MaterialTheme.typography.titleSmall,
+                                        color = MaterialTheme.colorScheme.onSecondaryContainer
+                                    )
+                                    Text(
+                                        text = "Tap to approve or decline",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.85f)
+                                    )
+                                }
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                                    contentDescription = "Review requests",
+                                    tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+
                 item(key = "activity_heading") {
-                    Text(
-                        text = "Recent activity",
-                        style = MaterialTheme.typography.titleSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = "Recent notifications",
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            if (hasUnreadAlerts) {
+                                TextButton(
+                                    onClick = {
+                                        haptics.confirm()
+                                        onMarkAllRead()
+                                    },
+                                    modifier = Modifier.testTag("alerts_mark_all_read_button")
+                                ) {
+                                    Text("Mark all read")
+                                }
+                            }
+                            TextButton(
+                                onClick = {
+                                    haptics.tap()
+                                    onOpenActivityLog()
+                                },
+                                modifier = Modifier.testTag("alerts_open_activity_log_button")
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.History,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text("Activity log")
+                            }
+                        }
+                    }
                 }
 
                 when (alertsState) {
                     is UiState.Loading -> {
                         item(key = "alerts_loading") {
-                            Box(
-                                contentAlignment = Alignment.Center,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(24.dp)
-                            ) {
-                                CircularProgressIndicator()
-                            }
+                            AlertsSkeletonList(count = 4)
                         }
                     }
 
@@ -135,7 +228,7 @@ fun AlertsAndSafetyScreen(
                             item(key = "alerts_empty") {
                                 EmptySanctuaryCard(
                                     title = "No alerts yet",
-                                    subtitle = "When someone reacts or replies to your moments, it will appear here."
+                                    subtitle = "When someone reacts, replies, mentions you, or sends a follow request, it will appear here."
                                 )
                             }
                         } else {
@@ -143,7 +236,10 @@ fun AlertsAndSafetyScreen(
                                 AlertItemCard(
                                     alert = alert,
                                     nowMillis = nowMillis,
-                                    onClick = { onAlertClick(alert) }
+                                    onClick = {
+                                        haptics.tap()
+                                        onAlertClick(alert)
+                                    }
                                 )
                             }
                         }
@@ -170,6 +266,53 @@ fun AlertsAndSafetyScreen(
                     }
                 }
 
+                item(key = "activity_log_card") {
+                    Surface(
+                        shape = MaterialTheme.shapes.large,
+                        color = MaterialTheme.colorScheme.surfaceContainerLowest,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(MaterialTheme.shapes.large)
+                            .clickable {
+                                haptics.tap()
+                                onOpenActivityLog()
+                            }
+                            .testTag("safety_activity_log_card")
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            modifier = Modifier.padding(16.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.History,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.secondary,
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "Personal activity log",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                Text(
+                                    text = "Inspect or clear your chronological record of posts, reactions, mentions, and privacy changes.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                                contentDescription = "Open activity log",
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                    }
+                }
+
                 item(key = "blocked_users_card") {
                     Surface(
                         shape = MaterialTheme.shapes.large,
@@ -192,7 +335,10 @@ fun AlertsAndSafetyScreen(
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
                                 TextButton(
-                                    onClick = onOpenBlockedUsers,
+                                    onClick = {
+                                        haptics.tap()
+                                        onOpenBlockedUsers()
+                                    },
                                     modifier = Modifier.testTag("alerts_manage_blocked_button")
                                 ) {
                                     Text("Manage")
@@ -235,7 +381,10 @@ fun AlertsAndSafetyScreen(
                                             }
                                         }
                                         TextButton(
-                                            onClick = { onUnblockUser(blocked) },
+                                            onClick = {
+                                                haptics.tap()
+                                                onUnblockUser(blocked)
+                                            },
                                             modifier = Modifier.testTag("unblock_button_${blocked.blockedUid}")
                                         ) {
                                             Text("Unblock")
@@ -289,7 +438,10 @@ fun AlertsAndSafetyScreen(
 
                 item(key = "sign_out_section") {
                     OutlinedButton(
-                        onClick = onSignOut,
+                        onClick = {
+                            haptics.warning()
+                            onSignOut()
+                        },
                         shape = MaterialTheme.shapes.large,
                         colors = ButtonDefaults.outlinedButtonColors(
                             contentColor = MaterialTheme.colorScheme.error
@@ -324,6 +476,31 @@ private fun AlertItemCard(
     onClick: () -> Unit
 ) {
     val type = AlertType.fromRaw(alert.type)
+    val icon = when (type) {
+        AlertType.REACTION -> Icons.Rounded.Favorite
+        AlertType.COMMENT -> Icons.Outlined.ChatBubbleOutline
+        AlertType.MENTION -> Icons.Rounded.AlternateEmail
+        AlertType.FOLLOW -> Icons.Rounded.PersonAdd
+        AlertType.FOLLOW_REQUEST -> Icons.Rounded.GroupAdd
+        AlertType.FOLLOW_ACCEPTED -> Icons.Rounded.Check
+        AlertType.REPOST -> Icons.Rounded.Repeat
+        AlertType.COLLAB -> Icons.Rounded.Handshake
+        AlertType.COMMUNITY -> Icons.Rounded.Groups
+    }
+    val headline = when (type) {
+        AlertType.REACTION -> "@${alert.actorAlias} reacted to your moment"
+        AlertType.COMMENT -> "@${alert.actorAlias} replied to your moment"
+        AlertType.MENTION -> "@${alert.actorAlias} mentioned you"
+        AlertType.FOLLOW -> "@${alert.actorAlias} started following you"
+        AlertType.FOLLOW_REQUEST -> "@${alert.actorAlias} requested to follow you"
+        AlertType.FOLLOW_ACCEPTED -> "@${alert.actorAlias} accepted your follow request"
+        AlertType.REPOST -> "@${alert.actorAlias} reposted your moment"
+        AlertType.COLLAB -> "@${alert.actorAlias} tagged you as a collaborator"
+        AlertType.COMMUNITY -> "@${alert.actorAlias} posted a community update"
+    }
+    val isAccent = type == AlertType.REACTION || type == AlertType.MENTION ||
+        type == AlertType.FOLLOW_REQUEST || type == AlertType.COLLAB
+
     Surface(
         shape = MaterialTheme.shapes.medium,
         color = if (alert.read) {
@@ -345,7 +522,7 @@ private fun AlertItemCard(
         ) {
             Surface(
                 shape = CircleShape,
-                color = if (type == AlertType.REACTION) {
+                color = if (isAccent) {
                     MaterialTheme.colorScheme.secondaryContainer
                 } else {
                     MaterialTheme.colorScheme.primaryContainer
@@ -354,13 +531,9 @@ private fun AlertItemCard(
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
-                        imageVector = if (type == AlertType.REACTION) {
-                            Icons.Rounded.Favorite
-                        } else {
-                            Icons.Outlined.ChatBubbleOutline
-                        },
+                        imageVector = icon,
                         contentDescription = null,
-                        tint = if (type == AlertType.REACTION) {
+                        tint = if (isAccent) {
                             MaterialTheme.colorScheme.secondary
                         } else {
                             MaterialTheme.colorScheme.primary
@@ -372,11 +545,7 @@ private fun AlertItemCard(
 
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = if (type == AlertType.REACTION) {
-                        "@${alert.actorAlias} reacted to your moment"
-                    } else {
-                        "@${alert.actorAlias} replied to your moment"
-                    },
+                    text = headline,
                     style = MaterialTheme.typography.titleSmall,
                     color = MaterialTheme.colorScheme.onSurface
                 )
@@ -401,3 +570,4 @@ private fun AlertItemCard(
         }
     }
 }
+
